@@ -5,10 +5,6 @@ using UnityEngine;
 public class Sphere : MonoBehaviour
 {
     [SerializeField] private int points;
-    // Public read-only access to points
-    public int Points => points;
-    // Merging guard to avoid double-merge races
-    [HideInInspector] public bool IsMerging = false;
     [SerializeField] private GameObject nextTier;
     public GameObject NextTier
     {
