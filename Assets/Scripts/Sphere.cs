@@ -5,19 +5,28 @@ using UnityEngine;
 public class Sphere : MonoBehaviour
 {
     [SerializeField] private int points;
+    public int Points
+    {
+        get { return points; }
+    }
     [SerializeField] private GameObject nextTier;
     public GameObject NextTier
     {
         get { return nextTier; }
     }
     private MergeManager mergeManager;
+    private UI uI;
     void Start()
     {
         mergeManager = FindObjectOfType<MergeManager>();
+        uI = FindObjectOfType<UI>();
     }
     void Update()
     {
-        
+        if (gameObject.transform.position.y < -6)
+        {
+            uI.GameOver();
+        }
     }
     void OnCollisionEnter(Collision c)
     {

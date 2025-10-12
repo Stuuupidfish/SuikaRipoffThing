@@ -15,6 +15,7 @@ public class CameraController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        
         if (Input.GetKey(KeyCode.S))
         {
             transform.RotateAround(target.transform.position, Vector3.right, -50 * Time.deltaTime);
@@ -31,6 +32,7 @@ public class CameraController : MonoBehaviour
         {
             transform.RotateAround(target.transform.position, Vector3.up, 50 * Time.deltaTime);
         }
+        
         Vector3 direction = target.transform.position;
         transform.LookAt(direction);
     }
