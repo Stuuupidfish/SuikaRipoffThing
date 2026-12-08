@@ -5,6 +5,12 @@ using UnityEngine;
 public class Sphere : MonoBehaviour
 {
     [SerializeField] private int points;
+    [SerializeField] private int id;
+    public int Id
+    {
+        get { return id; }
+        private set { id = value; }
+    }
     public int Points
     {
         get { return points; }
@@ -14,30 +20,28 @@ public class Sphere : MonoBehaviour
     {
         get { return nextTier; }
     }
-    private MergeManager mergeManager;
     private UI uI;
     void Start()
     {
-        mergeManager = FindObjectOfType<MergeManager>();
         uI = FindObjectOfType<UI>();
     }
     void Update()
     {
         if (gameObject.transform.position.y < -6)
         {
-            uI.GameOver();
+            GameManager.Instance.GameOver();
         }
     }
-    void OnCollisionEnter(Collision c)
+    private void OnCollisionEnter(Collision c)
     {
         if (c.gameObject.CompareTag("Sphere"))
         {
-            var otherSphere = c.gameObject.GetComponent<Sphere>();
-            if (otherSphere.nextTier != null && this.points == otherSphere.points)
+            Sphere otherSphere = c.gameObject.GetComponent<Sphere>();
+            if (otherSphere.nextTier != null && Id == otherSphere.Id)
             {
                 ContactPoint contact = c.contacts[0];
                 Vector3 point = contact.point;
-                mergeManager.RequestMerge(this, otherSphere, point);
+                MergeManager.Instance.RequestMerge(this, otherSphere, point);
             }
         }
     }

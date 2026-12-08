@@ -1,40 +1,90 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-
+using System;
 using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
     // Start is called before the first frame update
-    [SerializeField] private int score;
+    public static GameManager Instance { get; private set; }
+    public int Score { get; private set; }
+    public int HighScore { get; private set; }
+    public event EventHandler OnScoreUpdateAction;
+    public event EventHandler OnHighScoreUpdateAction;
     [SerializeField] private GameObject cam;
-    public int Score
+    public bool IsGameOver { get; private set; } = false;
+    public event EventHandler OnGameOverAction;
+    private void Awake()
     {
-        get { return score; }
-        set { score = value; }
+        if (Instance != null && Instance != this)
+        {
+            Destroy(this);
+        }
+        else
+        {
+            Instance = this;
+        }
     }
     void Start()
     {
-        score = 0;
+        Score = 0;
+        LoadGameData();
+        MusicManager.Instance.LinkButton();
     }
-
-    // Update is called once per frame
-    void Update()
+    public void GameOver()
     {
-
+        IsGameOver = true;
+        OnGameOverAction?.Invoke(this, EventArgs.Empty);
+    }
+    private void OnDestroy()
+    {
+        SaveGameData();
+    }
+    private void SaveGameData()
+    {
+        GameData gameData = GameData.Instance;
+        if (gameData != null)
+        {
+            gameData.HighScore = HighScore;
+        }
+        else
+        {
+            Debug.LogError("GameData instance not found!");
+        }
+    }
+    private void LoadGameData()
+    {
+        GameData gameData = GameData.Instance;
+        if (gameData != null)
+        {
+            HighScore = gameData.HighScore;
+            OnHighScoreUpdateAction?.Invoke(this, EventArgs.Empty);
+        }
+        else
+        {
+            Debug.LogError("GameData instance not found!");
+            HighScore = 0;
+            OnHighScoreUpdateAction?.Invoke(this, EventArgs.Empty);
+        }
     }
     public void UpdateScore(Sphere sphere)
     {
-        score += sphere.Points;
+        Score += sphere.Points;
+        OnScoreUpdateAction?.Invoke(this, EventArgs.Empty);
+        UpdateHighScore();
+    }
+    public void UpdateHighScore()
+    {
+        if (Score > HighScore)
+        {
+            HighScore = Score;
+            OnHighScoreUpdateAction?.Invoke(this, EventArgs.Empty);
+        }
     }
     public void Restart()
     {
         Scene currentScene = SceneManager.GetActiveScene();
         SceneManager.LoadScene(currentScene.name);
-    }
-    public void ResetCamera()
-    {
-        cam.transform.position = new Vector3(0, 5, -20);
     }
 }
