@@ -1,24 +1,32 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-
+using System;
 public class MergeManager : MonoBehaviour
 {
     private bool request1 = false;
     private bool request2 = false;
     private SphereController sphereController;
     private GameManager gameManager;
+    [SerializeField] private GameObject box;
+    public event EventHandler OnBallCreateAction;
+    public static MergeManager Instance { get; private set; }
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(this);
+        }
+        else
+        {
+            Instance = this;
+        }
+    }
     // Start is called before the first frame update
     void Start()
     {
         sphereController = FindObjectOfType<SphereController>();
         gameManager = FindObjectOfType<GameManager>();
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-
     }
     public void RequestMerge(Sphere s1, Sphere s2, Vector3 contactPoint)
     {
@@ -49,6 +57,8 @@ public class MergeManager : MonoBehaviour
     }
     public void CreateMergedSphere(Sphere sphere, Vector3 contactPoint)
     {
+        OnBallCreateAction?.Invoke(this, EventArgs.Empty);
         GameObject newSphere = Instantiate(sphere.NextTier, contactPoint, Quaternion.identity);
+        newSphere.transform.SetParent(box.transform);
     }
 }

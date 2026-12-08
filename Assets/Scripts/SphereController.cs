@@ -1,72 +1,108 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-
+using System;
 public class SphereController : MonoBehaviour
 {
-    // Start is called before the first frame update
-    [SerializeField] private GameObject[] spheres = new GameObject[7];
-    [SerializeField] private GameObject currentSphere;
-    private Rigidbody rb;
+    public static SphereController Instance { get; private set; }
+    [SerializeField] private GameObject[] spheres;
+    private GameObject currentSphere;
+    public int NextBall { get; private set; }
+    public event EventHandler OnNextBallSetAction;
     int indexLimit = 2;
+    int highestProgression = 5;
     int highestPointsEarned = 2;
     bool isDropping = false;
+    [SerializeField] private GameObject container;
+    [SerializeField] private Vector3 relativeSpawnPoint;
+    private GameInput gameInput;
+
+    [SerializeField] private Transform leftWall;
+    [SerializeField] private Transform rightWall;
+    [SerializeField] private Transform backWall;
+    [SerializeField] private Transform frontWall;
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(this);
+        }
+        else
+        {
+            Instance = this;
+        }
+    }
     void Start()
     {
-        currentSphere = Instantiate(spheres[0], new Vector3(0, 13, 0), Quaternion.identity);;
-        rb = currentSphere.GetComponent<Rigidbody>();
-        rb.isKinematic = true;
-    }
+        NextBall = UnityEngine.Random.Range(0, indexLimit);
+        currentSphere = CreateNextSphere();
+        currentSphere.GetComponent<Rigidbody>().isKinematic = true;
+        isDropping = false;
 
-    // Update is called once per frame
-    void Update()
+        gameInput = GameInput.Instance;
+        gameInput.OnBallDropAction += GameInput_OnBallDropAction;
+    }
+    private void OnDestroy()
     {
-        if (Input.GetKeyDown(KeyCode.Space))
+        gameInput.OnBallDropAction -= GameInput_OnBallDropAction;
+    }
+    private void GameInput_OnBallDropAction(object sender, System.EventArgs e)
+    {
+        Drop();
+    }
+    private void Update()
+    {
+        if (currentSphere == null)
         {
-            Drop();
+            return;
         }
-        if (currentSphere != null && currentSphere.transform.position.z <= 1.1 && Input.GetKey(KeyCode.UpArrow))
-        {
-            rb.position += new Vector3(0, 0, 0.05f);
-        }
-        if (currentSphere != null && currentSphere.transform.position.z >= -2 && Input.GetKey(KeyCode.DownArrow))
-        {
-            rb.position += new Vector3(0, 0, -0.05f);
-        }
-        if (currentSphere != null && currentSphere.transform.position.x >= -3.5 && Input.GetKey(KeyCode.LeftArrow))
-        {
-            rb.position += new Vector3(-0.05f, 0, 0);
-        }
-        if (currentSphere != null && currentSphere.transform.position.x <= 3.5 && Input.GetKey(KeyCode.RightArrow))
-        {
-            rb.position += new Vector3(0.05f, 0, 0);
-        }
+        Vector2 vector2 = gameInput.GetBallMovementVectorNormalized();
+        Vector3 newWorldPosition = currentSphere.transform.position + new Vector3(vector2.x, 0, vector2.y) * 10 * Time.deltaTime;
+        Transform border = leftWall.parent;
+        Vector3 newLocalPosition = border.InverseTransformPoint(newWorldPosition);
+        float leftLimit = border.InverseTransformPoint(leftWall.position).x;
+        float rightLimit = border.InverseTransformPoint(rightWall.position).x;
+        float frontLimit = border.InverseTransformPoint(frontWall.position).z;
+        float backLimit = border.InverseTransformPoint(backWall.position).z;
+
+        newLocalPosition.x = Mathf.Clamp(newLocalPosition.x, leftLimit, rightLimit);
+        newLocalPosition.z = Mathf.Clamp(newLocalPosition.z, frontLimit, backLimit);
+        currentSphere.transform.position = border.TransformPoint(newLocalPosition);
     }
     public void Drop()
     {
-        if (isDropping) return; // ignore spam
-        rb.isKinematic = false;
+        if (isDropping || GameManager.Instance.IsGameOver) return; // ignore spam
+        if (currentSphere != null)
+        {
+            Rigidbody currentRigidbody = currentSphere.GetComponent<Rigidbody>();
+            if (currentRigidbody != null)
+            {
+                currentRigidbody.isKinematic = false;
+            }
+        }
         currentSphere = null;
         isDropping = true;
         StartCoroutine(SpacedGeneration());
-
     }
     IEnumerator SpacedGeneration()
     {
         yield return new WaitForSeconds(1);
         currentSphere = CreateNextSphere();
-        rb = currentSphere.GetComponent<Rigidbody>();
-        rb.isKinematic = true;
+        currentSphere.GetComponent<Rigidbody>().isKinematic = true;
         isDropping = false;
     }
     public GameObject CreateNextSphere()
     {
-        int randomIndex = Random.Range(0, indexLimit);
-        return Instantiate(spheres[randomIndex], new Vector3(0, 13, 0), Quaternion.identity);
+        GameObject newSphere = Instantiate(spheres[NextBall], container.transform.position, Quaternion.identity, container.transform);
+        newSphere.transform.SetParent(container.transform);
+        newSphere.transform.localPosition = relativeSpawnPoint;
+        NextBall = UnityEngine.Random.Range(0, indexLimit);
+        OnNextBallSetAction?.Invoke(this, EventArgs.Empty);
+        return newSphere;
     }
     public void UpdateAvailableSpheres(Sphere sphere)
     {
-        if (highestPointsEarned < 4 && sphere.Points > highestPointsEarned)
+        if (highestPointsEarned < highestProgression && sphere.Points > highestPointsEarned)
         {
             highestPointsEarned = sphere.Points;
             indexLimit++;

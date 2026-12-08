@@ -51,5 +51,5 @@
         "temp/": true,
         "Temp/": true
     },
-    "dotnet.defaultSolution": "SuikaRipoff.sln"
+    "dotnet.defaultSolution": "Suika.sln"
 }
